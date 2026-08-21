@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>SOP 智能作业平台</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">S</div>
+          <div>
+            <h1>SOP 智能作业平台</h1>
+            <p>SOP 工序监控与模型训练</p>
+          </div>
+        </div>
+
+        <label class="project-picker">
+          <span>当前项目</span>
+          <select id="project-select" aria-label="当前项目">
+            <option value="">正在读取项目</option>
+          </select>
+        </label>
+
+        <nav class="primary-nav" aria-label="主要功能">
+          <button class="nav-item is-active" type="button" data-view-target="overview" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">&#9638;</span><span>运行总览</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="data">
+            <span class="nav-icon" aria-hidden="true">&#8645;</span><span>数据中心</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="training">
+            <span class="nav-icon" aria-hidden="true">&#9655;</span><span>训练任务</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="models">
+            <span class="nav-icon" aria-hidden="true">&#9672;</span><span>模型仓库</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="deployments">
+            <span class="nav-icon" aria-hidden="true">&#8648;</span><span>部署管理</span>
+          </button>
+          <button class="nav-item" type="button" data-view-target="live">
+            <span class="nav-icon live-dot" aria-hidden="true"></span><span>实时检测</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <span class="status-indicator" id="service-health" data-tone="waiting">
+            <i aria-hidden="true"></i><span>服务检查中</span>
+          </span>
+          <span id="service-version">服务连接中</span>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <button class="icon-button menu-button" id="menu-button" type="button" aria-label="打开导航" title="打开导航">&#9776;</button>
+          <div class="page-identity">
+            <span class="breadcrumb">SOP OPERATIONS</span>
+            <h2 id="page-title">运行总览</h2>
+          </div>
+          <div class="health-cluster" aria-label="系统状态">
+            <span class="status-indicator" id="worker-health" data-tone="waiting">
+              <i aria-hidden="true"></i><span>任务队列未知</span>
+            </span>
+            <span class="status-indicator" id="model-health" data-tone="waiting">
+              <i aria-hidden="true"></i><span>模型加载中</span>
+            </span>
+            <button class="icon-button" id="global-refresh" type="button" aria-label="刷新当前页面" title="刷新当前页面">&#8635;</button>
+            <span class="clock" id="clock">--:--:--</span>
+          </div>
+        </header>
+
+        <div class="notice hidden" id="notice" role="alert">
+          <strong id="notice-title">提示</strong>
+          <span id="notice-message"></span>
+          <button type="button" id="notice-close" aria-label="关闭提示" title="关闭提示">&#10005;</button>
+        </div>
+
+        <main class="content">
+          <section class="view is-active" data-view="overview" aria-labelledby="overview-title">
+            <div class="view-heading">
+              <div>
+                <span class="eyebrow">OPERATIONS OVERVIEW</span>
+                <h2 id="overview-title">运行总览</h2>
+                <p>查看当前项目的数据、训练与生产模型状态</p>
+              </div>
+              <span class="last-updated" id="overview-updated">等待首次刷新</span>
+            </div>
+
+            <div class="summary-grid" aria-label="项目指标">
+              <article class="summary-item">
+                <span>视频资产</span><strong id="summary-assets">--</strong><small id="summary-assets-note">等待数据</small>
+              </article>
+              <article class="summary-item">
+                <span>数据集版本</span><strong id="summary-datasets">--</strong><small id="summary-datasets-note">等待数据</small>
+              </article>
+              <article class="summary-item">
+                <span>训练任务</span><strong id="summary-runs">--</strong><small id="summary-runs-note">等待数据</small>
+              </article>
+              <article class="summary-item">
+                <span>候选模型</span><strong id="summary-models">--</strong><small id="summary-models-note">等待数据</small>
+              </article>
+              <article class="summary-item summary-primary">
+                <span>生产模型</span><strong id="summary-production">--</strong><small id="summary-production-note">尚未读取部署</small>
+              </article>
+            </div>
+
+            <div class="overview-layout">
+              <section class="section-block" aria-labelledby="pipeline-title">
+                <div class="section-heading">
+                  <div><span class="eyebrow">WORKFLOW</span><h3 id="pipeline-title">交付流程</h3></div>
+                  <button class="text-button" type="button" data-view-link="data">进入数据中心 <span aria-hidden="true">&#8594;</span></button>
+                </div>
+                <ol class="pipeline" id="pipeline-status">
+                  <li data-state="waiting"><span>1</span><div><strong>准备数据</strong><small>上传视频并冻结数据集</small></div></li>
+                  <li data-state="waiting"><span>2</span><div><strong>训练评估</strong><small>提交任务并检查评估指标</small></div></li>
+                  <li data-state="waiting"><span>3</span><div><strong>模型验证</strong><small>确认制品和输入契约</small></div></li>
+                  <li data-state="waiting"><span>4</span><div><strong>部署检测</strong><small>发布生产模型并监控工位</small></div></li>
+                </ol>
+              </section>
+
+              <section class="section-block" aria-labelledby="health-title">
+                <div class="section-heading">
+                  <div><span class="eyebrow">READINESS</span><h3 id="health-title">系统就绪状态</h3></div>
+                </div>
+                <dl class="health-list" id="health-list">
+                  <div><dt>API 服务</dt><dd data-tone="waiting">检查中</dd></div>
+                  <div><dt>数据库</dt><dd data-tone="waiting">检查中</dd></div>
+                  <div><dt>任务 Worker</dt><dd data-tone="waiting">检查中</dd></div>
+                  <div><dt>制品存储</dt><dd data-tone="waiting">检查中</dd></div>
+                  <div><dt>GPU</dt><dd data-tone="waiting">检查中</dd></div>
+                </dl>
+              </section>
+            </div>
+
+            <section class="section-block activity-block" aria-labelledby="activity-title">
+              <div class="section-heading">
+                <div><span class="eyebrow">RECENT ACTIVITY</span><h3 id="activity-title">最近任务与部署</h3></div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>类型</th><th>名称 / 版本</th><th>状态</th><th>更新时间</th></tr></thead>
+                  <tbody id="activity-table"><tr class="empty-row"><td colspan="4">暂无活动记录</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <section class="view" data-view="data" aria-labelledby="data-title" hidden>
+            <div class="view-heading">
+              <div><span class="eyebrow">DATA MANAGEMENT</span><h2 id="data-title">数据中心</h2><p>管理训练视频、标注文件与不可变数据集版本</p></div>
+              <div class="segmented" role="tablist" aria-label="数据视图">
+                <button type="button" role="tab" class="is-active" data-data-tab="assets" aria-selected="true">视频资产</button>
+                <button type="button" role="tab" data-data-tab="datasets" aria-selected="false">数据集版本</button>
+              </div>
+            </div>
+
+            <div class="data-tab is-active" data-data-panel="assets">
+              <form class="action-bar" id="asset-upload-form">
+                <label class="file-control">
+                  <span>选择训练视频</span>
+                  <input id="asset-file" name="file" type="file" accept=".mp4,.mov,.avi,.mkv,.webm,video/*" required>
+                </label>
+                <button class="button button-primary" type="submit"><span aria-hidden="true">&#8679;</span><span>上传资产</span></button>
+                <span class="action-feedback" id="asset-upload-status" aria-live="polite"></span>
+              </form>
+              <section class="section-block flush-block" aria-labelledby="assets-heading">
+                <div class="section-heading table-heading">
+                  <div><h3 id="assets-heading">视频资产</h3><p id="asset-count">0 个资产</p></div>
+                  <button class="icon-button" id="refresh-assets" type="button" aria-label="刷新视频资产" title="刷新视频资产">&#8635;</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>文件</th><th>大小</th><th>探测状态</th><th>SHA-256</th><th>创建时间</th></tr></thead>
+                    <tbody id="asset-table"><tr class="loading-row"><td colspan="5">正在读取视频资产</td></tr></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+
+            <div class="data-tab" data-data-panel="datasets" hidden>
+              <form class="action-bar dataset-create" id="dataset-create-form">
+                <label><span>数据集名称</span><input id="dataset-name" type="text" maxlength="120" placeholder="例如：装配工位 2026-08" required></label>
+                <label class="asset-assignment"><span>关联视频资产</span><select id="dataset-assets" multiple size="3" aria-label="关联视频资产"></select></label>
+                <button class="button button-primary" type="submit"><span aria-hidden="true">&#43;</span><span>新建数据集</span></button>
+                <span class="action-feedback" id="dataset-create-status" aria-live="polite"></span>
+              </form>
+              <form class="annotation-import" id="annotation-import-form">
+                <div class="section-heading">
+                  <div><h3>导入标准标注</h3><p>为选中的草稿数据集导入三份 normalized JSONL 文件</p></div>
+                </div>
+                <div class="annotation-controls">
+                  <label><span>目标数据集</span><select id="annotation-dataset" required><option value="">选择草稿数据集</option></select></label>
+                  <label><span>sequences.jsonl</span><input id="sequences-file" type="file" accept=".jsonl,application/jsonl" required></label>
+                  <label><span>actions.jsonl</span><input id="actions-file" type="file" accept=".jsonl,application/jsonl" required></label>
+                  <label><span>errors.jsonl</span><input id="errors-file" type="file" accept=".jsonl,application/jsonl" required></label>
+                  <button class="button button-secondary" type="submit"><span aria-hidden="true">&#8679;</span><span>导入标注</span></button>
+                </div>
+                <span class="action-feedback" id="annotation-import-status" aria-live="polite"></span>
+              </form>
+              <section class="section-block flush-block" aria-labelledby="datasets-heading">
+                <div class="section-heading table-heading">
+                  <div><h3 id="datasets-heading">数据集版本</h3><p id="dataset-count">0 个版本</p></div>
+                  <button class="icon-button" id="refresh-datasets" type="button" aria-label="刷新数据集" title="刷新数据集">&#8635;</button>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table action-table">
+                    <thead><tr><th>名称 / 版本</th><th>状态</th><th>数据划分</th><th>校验结果</th><th>创建时间</th><th>操作</th></tr></thead>
+                    <tbody id="dataset-table"><tr class="loading-row"><td colspan="6">正在读取数据集</td></tr></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="view" data-view="training" aria-labelledby="training-title" hidden>
+            <div class="view-heading">
+              <div><span class="eyebrow">TRAINING RUNS</span><h2 id="training-title">训练任务</h2><p>从已冻结的数据集提交任务并持续查看进度与日志</p></div>
+              <button class="icon-button" id="refresh-runs" type="button" aria-label="刷新训练任务" title="刷新训练任务">&#8635;</button>
+            </div>
+
+            <form class="training-form" id="training-form">
+              <label><span>数据集版本</span><select id="training-dataset" required><option value="">选择已冻结数据集</option></select></label>
+              <label><span>训练轮数</span><input id="training-epochs" type="number" min="1" max="500" value="10" required></label>
+              <label><span>批大小</span><input id="training-batch-size" type="number" min="1" max="256" value="8" required></label>
+              <label><span>学习率</span><input id="training-learning-rate" type="number" min="0.000001" max="1" step="0.0001" value="0.001" required></label>
+              <label><span>随机种子</span><input id="training-seed" type="number" min="0" value="42" required></label>
+              <button class="button button-primary" type="submit"><span aria-hidden="true">&#9654;</span><span>提交训练</span></button>
+              <span class="action-feedback" id="training-submit-status" aria-live="polite"></span>
+            </form>
+
+            <div class="split-layout">
+              <section class="section-block run-list-block" aria-labelledby="runs-heading">
+                <div class="section-heading table-heading"><div><h3 id="runs-heading">任务列表</h3><p id="run-count">0 个任务</p></div></div>
+                <div class="table-wrap">
+                  <table class="data-table selectable-table">
+                    <thead><tr><th>任务</th><th>数据集</th><th>状态</th><th>进度</th><th>更新时间</th></tr></thead>
+                    <tbody id="run-table"><tr class="loading-row"><td colspan="5">正在读取训练任务</td></tr></tbody>
+                  </table>
+                </div>
+              </section>
+              <aside class="detail-pane" aria-labelledby="run-detail-title">
+                <div class="section-heading">
+                  <div><span class="eyebrow">RUN DETAIL</span><h3 id="run-detail-title">任务详情</h3></div>
+                  <button class="button button-danger button-small" id="cancel-run" type="button" hidden>取消任务</button>
+                </div>
+                <div class="detail-empty" id="run-detail-empty">选择任务后查看配置、指标和实时日志</div>
+                <div id="run-detail" hidden>
+                  <div class="run-progress"><span id="run-progress-label">0%</span><div><i id="run-progress-bar"></i></div></div>
+                  <dl class="detail-grid" id="run-detail-grid"></dl>
+                  <h4>运行日志</h4>
+                  <pre class="log-view" id="run-log" aria-live="polite">等待日志</pre>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <section class="view" data-view="models" aria-labelledby="models-title" hidden>
+            <div class="view-heading">
+              <div><span class="eyebrow">MODEL REGISTRY</span><h2 id="models-title">模型仓库</h2><p>检查训练来源、评估指标、制品摘要和生命周期</p></div>
+              <button class="icon-button" id="refresh-models" type="button" aria-label="刷新模型仓库" title="刷新模型仓库">&#8635;</button>
+            </div>
+            <section class="section-block flush-block">
+              <div class="table-wrap">
+                <table class="data-table action-table model-table">
+                  <thead><tr><th>模型版本</th><th>来源任务</th><th>数据集</th><th>关键指标</th><th>生命周期</th><th>制品摘要</th><th>操作</th></tr></thead>
+                  <tbody id="model-table"><tr class="loading-row"><td colspan="7">正在读取模型版本</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <section class="view" data-view="deployments" aria-labelledby="deployments-title" hidden>
+            <div class="view-heading">
+              <div><span class="eyebrow">RELEASE CONTROL</span><h2 id="deployments-title">部署管理</h2><p>验证候选模型、切换生产版本，并保留可审计的回滚路径</p></div>
+              <button class="icon-button" id="refresh-deployments" type="button" aria-label="刷新部署记录" title="刷新部署记录">&#8635;</button>
+            </div>
+
+            <section class="production-band" aria-labelledby="production-title">
+              <div><span class="eyebrow">ACTIVE PRODUCTION</span><h3 id="production-title">当前生产模型</h3></div>
+              <div class="production-value"><strong id="production-model">尚未部署</strong><span id="production-meta">新监控会话将使用当前激活版本</span></div>
+              <form class="deploy-form" id="deploy-form">
+                <label><span>选择已验证模型</span><select id="deploy-model"><option value="">选择模型版本</option></select></label>
+                <button class="button button-primary" type="submit"><span aria-hidden="true">&#8648;</span><span>部署模型</span></button>
+              </form>
+            </section>
+
+            <section class="section-block flush-block" aria-labelledby="deployment-history-title">
+              <div class="section-heading table-heading"><div><h3 id="deployment-history-title">部署记录</h3><p id="deployment-count">0 条记录</p></div></div>
+              <div class="table-wrap">
+                <table class="data-table action-table">
+                  <thead><tr><th>部署</th><th>模型版本</th><th>状态</th><th>验证结果</th><th>激活时间</th><th>操作</th></tr></thead>
+                  <tbody id="deployment-table"><tr class="loading-row"><td colspan="6">正在读取部署记录</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <section class="view" data-view="live" aria-labelledby="live-title" hidden>
+            <div class="view-heading live-heading">
+              <div><span class="eyebrow">REALTIME DETECTION</span><h2 id="live-title">实时检测</h2><p>接入固定工位视频，查看动作识别与 SOP 异常</p></div>
+              <span class="model-binding" id="live-model-binding">生产模型读取中</span>
+            </div>
+
+            <section class="control-band" aria-labelledby="source-title">
+              <div class="control-heading">
+                <span class="section-index">01</span>
+                <div><h3 id="source-title">视频源</h3><p id="source-caption">选择固定视角输入并启动检测</p></div>
+              </div>
+              <fieldset class="source-modes" aria-label="视频源类型">
+                <label><input type="radio" name="source-mode" value="demo" checked><span>演示源</span></label>
+                <label><input type="radio" name="source-mode" value="upload"><span>上传视频</span></label>
+                <label><input type="radio" name="source-mode" value="rtsp"><span>RTSP 摄像头</span></label>
+              </fieldset>
+              <div class="source-inputs">
+                <div class="source-field" id="demo-field"><span class="field-label">内置场景</span><strong>固定工位摄像头模拟流</strong></div>
+                <label class="source-field hidden" id="upload-field"><span class="field-label">视频文件</span><input id="video-file" type="file" accept=".mp4,.mov,.avi,.mkv,.webm,video/*"></label>
+                <label class="source-field hidden" id="rtsp-field"><span class="field-label">RTSP 地址</span><input id="rtsp-url" type="url" placeholder="rtsp://user:password@camera/stream" autocomplete="off"></label>
+              </div>
+              <div class="control-actions">
+                <button class="button button-primary" id="start-button" type="button" title="启动监控"><span aria-hidden="true">&#9654;</span><span>启动监控</span></button>
+                <button class="button button-danger" id="stop-button" type="button" title="停止并完成本次检测" disabled><span aria-hidden="true">&#9632;</span><span>停止</span></button>
+              </div>
+            </section>
+
+            <section class="monitor-grid" aria-label="实时监控区域">
+              <div class="video-region">
+                <div class="video-toolbar">
+                  <div><span class="eyebrow">LIVE VIEW</span><strong id="session-name">尚未启动</strong></div>
+                  <div class="stream-meta"><span id="source-display">无视频源</span><span class="status-text" id="session-status" data-status="created">待机</span></div>
+                </div>
+                <div class="video-stage" id="video-stage">
+                  <img id="video-stream" alt="实时工位视频" hidden>
+                  <div class="video-placeholder" id="video-placeholder">
+                    <div class="camera-glyph" aria-hidden="true"><span></span></div><strong>等待视频流</strong><p>选择视频源后启动监控</p>
+                  </div>
+                  <div class="video-overlay" id="video-overlay" hidden><span>当前动作</span><strong id="overlay-action">--</strong><small id="overlay-confidence">--</small></div>
+                  <div class="demo-watermark hidden" id="demo-watermark">演示模型 · 非生产精度</div>
+                </div>
+              </div>
+              <aside class="procedure-region" aria-labelledby="procedure-title">
+                <div class="panel-heading">
+                  <div><span class="eyebrow">PROCEDURE</span><h3 id="procedure-title">工序进度</h3></div>
+                  <strong class="progress-count" id="progress-count">0 / 0</strong>
+                </div>
+                <div class="progress-track" aria-hidden="true"><span id="progress-bar"></span></div>
+                <ol class="step-list" id="step-list"><li class="step-empty">正在读取 SOP 配置</li></ol>
+              </aside>
+            </section>
+
+            <section class="metric-strip" aria-label="实时指标">
+              <div class="metric"><span>当前动作</span><strong id="metric-action">--</strong><small id="metric-action-confidence">置信度 --</small></div>
+              <div class="metric"><span>当前错误</span><strong id="metric-error">无</strong><small id="metric-error-confidence">状态正常</small></div>
+              <div class="metric"><span>推理延迟</span><strong id="metric-latency">-- ms</strong><small id="metric-device">设备 --</small></div>
+              <div class="metric"><span>已处理帧</span><strong id="metric-frames">0</strong><small id="metric-fps">源帧率 --</small></div>
+            </section>
+
+            <section class="events-region" aria-labelledby="events-title">
+              <div class="panel-heading event-heading">
+                <div><span class="eyebrow">EVENT LOG</span><h3 id="events-title">检测事件</h3></div>
+                <div class="event-summary"><span id="event-count">0 条事件</span><button class="button button-quiet" id="clear-view-button" type="button">清空视图</button></div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th scope="col">序号</th><th scope="col">时间</th><th scope="col">类型</th><th scope="col">动作 / 错误</th><th scope="col">帧</th><th scope="col">置信度 / 说明</th></tr></thead>
+                  <tbody id="event-table"><tr class="empty-row"><td colspan="6">启动监控后，检测事件将在此显示</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+        </main>
+      </div>
+    </div>
+    <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+  </body>
+</html>

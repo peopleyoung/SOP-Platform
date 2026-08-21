@@ -1,0 +1,71 @@
+{
+  "catalog_version": "1.0",
+  "datasets": [
+    {
+      "id": "ikea_asm",
+      "role": "primary_action",
+      "viewpoints": ["fixed_front_rgb", "fixed_side_rgb", "fixed_top_rgb", "fixed_top_depth"],
+      "actions": {"labels": 33, "meaningful_labels": 31},
+      "error_types": [],
+      "project_url": "https://ikeaasm.github.io/",
+      "annotation_url": "https://github.com/IkeaASM/IKEA_ASM_Dataset",
+      "paper_url": "https://arxiv.org/abs/2007.00394",
+      "download_url": "https://github.com/IkeaASM/IKEA_ASM_Dataset#installation",
+      "license": "Repository code is MIT; verify dataset terms with the provider before use.",
+      "limitations": ["No explicit mistake-type annotations.", "Full video archive is approximately 240 GB."]
+    },
+    {
+      "id": "assembly101",
+      "role": "primary_error",
+      "viewpoints": ["8_fixed_rgb", "4_egocentric_monochrome"],
+      "actions": {"coarse_labels": 202, "fine_labels": 1380},
+      "error_types": ["wrong_order", "wrong_position_or_orientation", "unnecessary_or_repeated", "correction"],
+      "project_url": "https://assembly-101.github.io/",
+      "annotation_url": "https://github.com/assembly-101/assembly101-annotations",
+      "mistake_annotation_url": "https://github.com/assembly-101/assembly101-mistake-detection",
+      "paper_url": "https://arxiv.org/abs/2106.11170",
+      "download_url": "https://github.com/assembly-101/assembly101-download-scripts",
+      "license": "CC BY-NC 4.0; non-commercial use only.",
+      "limitations": ["Mistake annotations cover 328 assembly sequences.", "Not every target error type is annotated."]
+    },
+    {
+      "id": "ha_vid",
+      "role": "supplemental_relations",
+      "viewpoints": ["multi_view_rgb", "depth"],
+      "actions": {"primitive_tasks": 81, "atomic_actions": 219},
+      "error_types": ["wrong_unspecified"],
+      "project_url": "https://iai-hrc.github.io/ha-vid",
+      "paper_url": "https://arxiv.org/abs/2307.05721",
+      "download_url": "https://iai-hrc.github.io/ha-vid",
+      "license": "Verify current dataset terms with the provider.",
+      "limitations": ["Error taxonomy is coarser than the target ontology."]
+    },
+    {
+      "id": "meccano",
+      "role": "supplemental_actions",
+      "viewpoints": ["egocentric_rgb"],
+      "actions": {"labels": 61},
+      "error_types": [],
+      "project_url": "https://iplab.dmi.unict.it/MECCANO/",
+      "annotation_url": "https://github.com/fpv-iplab/MECCANO",
+      "paper_url": "https://arxiv.org/abs/2010.05654",
+      "download_url": "https://iplab.dmi.unict.it/MECCANO/",
+      "license": "Verify current dataset terms with the provider.",
+      "limitations": ["Egocentric only; not a direct fixed-camera benchmark."]
+    },
+    {
+      "id": "industreal",
+      "role": "supplemental_errors",
+      "viewpoints": ["egocentric_rgb", "stereo", "depth"],
+      "actions": {"labels": 73},
+      "error_types": ["omitted_step", "wrong_object_or_tool", "incomplete_step"],
+      "project_url": "https://github.com/TimSchoonbeek/IndustReal",
+      "annotation_url": "https://github.com/TimSchoonbeek/IndustReal",
+      "paper_url": "https://arxiv.org/abs/2310.17323",
+      "download_url": "https://github.com/TimSchoonbeek/IndustReal",
+      "license": "Verify code and dataset terms separately with the provider.",
+      "limitations": ["Egocentric only and comparatively small."]
+    }
+  ]
+}
+

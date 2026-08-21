@@ -1,0 +1,22 @@
+{
+  "backbone": "r3d_18",
+  "pretrained": true,
+  "action_classes": 14,
+  "error_classes": 8,
+  "device": "cuda",
+  "data_dir": "data/processed/ikea_asm",
+  "split": "train",
+  "epochs": 20,
+  "batch_size": 8,
+  "clip_length": 16,
+  "frame_stride": 2,
+  "height": 112,
+  "width": 112,
+  "learning_rate": 0.005,
+  "momentum": 0.9,
+  "seed": 7,
+  "run_dir": "runs/ikea_r3d18",
+  "prediction_dir": "runs/ikea_r3d18/predictions",
+  "report_dir": "reports/ikea_r3d18"
+}
+

@@ -1,0 +1,17 @@
+.agents/
+.cache/
+.codex/
+.git/
+.pytest_cache/
+.trellis/
+.venv*/
+*.egg-info/
+**/__pycache__/
+**/*.py[cod]
+data/
+reports/
+runs/
+tests/
+*.onnx
+*.pt
+*.pth

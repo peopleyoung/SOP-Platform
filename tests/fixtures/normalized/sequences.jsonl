@@ -1,0 +1,1 @@
+{"schema_version":"1.0","dataset":"fixture","sequence_id":"seq-1","view_id":"cam-1","view_type":"fixed_rgb","video_path":"synthetic://seq-1","split":"validation","fps":10.0,"frame_count":40,"duration_s":4.0,"group_id":"seq-1","metadata":{}}

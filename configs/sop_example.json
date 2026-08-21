@@ -1,0 +1,26 @@
+{
+  "procedure_id": "pin-and-bracket-demo",
+  "steps": [
+    {
+      "step_id": "pick-pin",
+      "action": "pick_grasp",
+      "object": "pin"
+    },
+    {
+      "step_id": "insert-pin",
+      "action": "insert_plug_fit",
+      "object": "pin",
+      "target": "hole",
+      "predecessors": ["pick-pin"]
+    },
+    {
+      "step_id": "tighten-bracket",
+      "action": "tighten_screw",
+      "object": "screw",
+      "target": "bracket",
+      "tool": "screwdriver",
+      "predecessors": ["insert-pin"]
+    }
+  ]
+}
+

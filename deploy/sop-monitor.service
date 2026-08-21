@@ -1,0 +1,25 @@
+[Unit]
+Description=SOP fixed-camera monitoring service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+WorkingDirectory=/workspace/sop_server
+Environment=PYTHONPATH=/workspace/sop_server/src
+Environment=PYTHONPYCACHEPREFIX=/workspace/sop_server/.cache/service-pycache
+Environment=TORCH_HOME=/workspace/sop_server/.cache/torch
+EnvironmentFile=/workspace/sop_server/deploy/sop-monitor.env
+ExecStart=/workspace/sop_server/.venv-service/bin/python -m sop_benchmark serve --config ${SOP_MODEL_CONFIG} --checkpoint ${SOP_CHECKPOINT} --sop ${SOP_DEFINITION} --host ${SOP_HOST} --port ${SOP_PORT} --project-root /workspace/sop_server --upload-dir ${SOP_UPLOAD_DIR} --max-upload-mb ${SOP_MAX_UPLOAD_MB} --max-sessions ${SOP_MAX_SESSIONS}
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateDevices=false
+ProtectSystem=full
+ReadWritePaths=/workspace/sop_server/.cache /workspace/sop_server/data/uploads /workspace/sop_server/runs /workspace/sop_server/reports
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,23 @@
+{
+  "sequences": [
+    {
+      "sequence_id": "mistakes",
+      "view_id": "C10404",
+      "view_type": "fixed_rgb",
+      "video_path": "synthetic://assembly101-mistakes-C10404",
+      "split": "validation",
+      "fps": 30.0,
+      "frame_count": 50
+    },
+    {
+      "sequence_id": "mistakes",
+      "view_id": "C10115",
+      "view_type": "fixed_rgb",
+      "video_path": "synthetic://assembly101-mistakes-C10115",
+      "split": "validation",
+      "fps": 30.0,
+      "frame_count": 50
+    }
+  ]
+}
+

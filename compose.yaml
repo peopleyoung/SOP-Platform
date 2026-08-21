@@ -1,0 +1,266 @@
+name: sop-platform
+
+x-platform-environment: &platform-environment
+  SOP_DATABASE_URL: postgresql://${SOP_POSTGRES_USER:-sop}:${SOP_POSTGRES_PASSWORD:-change-me}@postgres:5432/${SOP_POSTGRES_DB:-sop}
+  SOP_ARTIFACT_ROOT: /app/data/artifacts
+  SOP_STORAGE_BACKEND: s3
+  SOP_S3_ENDPOINT_URL: http://object-store:9000
+  SOP_S3_BUCKET: ${SOP_S3_BUCKET:-sop-platform}
+  SOP_S3_ACCESS_KEY: ${SOP_S3_ACCESS_KEY:-sop-minio}
+  SOP_S3_SECRET_KEY: ${SOP_S3_SECRET_KEY:-change-me-minio}
+  SOP_S3_REGION: ${SOP_S3_REGION:-us-east-1}
+  SOP_WORKER_POLL_SECONDS: ${SOP_WORKER_POLL_SECONDS:-2}
+  SOP_WORKER_STALE_SECONDS: ${SOP_WORKER_STALE_SECONDS:-300}
+  SOP_REDIS_URL: redis://redis:6379/0
+  TMPDIR: /app/data/uploads/.runtime/tmp
+  TORCH_HOME: /app/.cache/torch
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUNBUFFERED: "1"
+
+x-platform-volumes: &platform-volumes
+  - ./configs:/app/configs:ro
+  - ./runs/smoke/checkpoint.pt:/app/runs/smoke/checkpoint.pt:ro
+  - sop-monitor-uploads:/app/data/uploads
+  - sop-artifact-staging:/app/data/artifacts
+  - sop-worker-data:/app/work
+  - sop-torch-cache:/app/.cache/torch
+
+x-platform-security: &platform-security
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  tmpfs:
+    - /run:size=16m,mode=0755
+    - /tmp:size=256m,mode=1777
+
+x-worker-base: &worker-base
+  restart: unless-stopped
+  init: true
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    object-store:
+      condition: service_healthy
+    object-store-init:
+      condition: service_completed_successfully
+  environment:
+    <<: *platform-environment
+  volumes: *platform-volumes
+  stop_grace_period: 90s
+  <<: *platform-security
+
+services:
+  postgres:
+    image: ${SOP_POSTGRES_IMAGE:-postgres:16-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SOP_POSTGRES_DB:-sop}
+      POSTGRES_USER: ${SOP_POSTGRES_USER:-sop}
+      POSTGRES_PASSWORD: ${SOP_POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - sop-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+  redis:
+    image: ${SOP_REDIS_IMAGE:-redis:7-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    volumes:
+      - sop-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+
+  object-store:
+    image: ${SOP_MINIO_IMAGE:-minio/minio:RELEASE.2024-10-13T13-34-11Z}
+    restart: unless-stopped
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${SOP_MINIO_ROOT_USER:-sop-root}
+      MINIO_ROOT_PASSWORD: ${SOP_MINIO_ROOT_PASSWORD:-change-me-minio-root}
+    volumes:
+      - sop-object-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+  object-store-init:
+    image: ${SOP_MINIO_CLIENT_IMAGE:-minio/minio:RELEASE.2024-10-13T13-34-11Z}
+    restart: "no"
+    depends_on:
+      object-store:
+        condition: service_healthy
+    environment:
+      SOP_S3_BUCKET: ${SOP_S3_BUCKET:-sop-platform}
+      SOP_S3_ACCESS_KEY: ${SOP_S3_ACCESS_KEY:-sop-minio}
+      SOP_S3_SECRET_KEY: ${SOP_S3_SECRET_KEY:-change-me-minio}
+      SOP_MINIO_ROOT_USER: ${SOP_MINIO_ROOT_USER:-sop-root}
+      SOP_MINIO_ROOT_PASSWORD: ${SOP_MINIO_ROOT_PASSWORD:-change-me-minio-root}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set local http://object-store:9000 "$${SOP_MINIO_ROOT_USER}" "$${SOP_MINIO_ROOT_PASSWORD}"
+        mc mb --ignore-existing "local/$${SOP_S3_BUCKET}"
+        if ! mc admin user info local "$${SOP_S3_ACCESS_KEY}" >/dev/null 2>&1; then
+          mc admin user add local "$${SOP_S3_ACCESS_KEY}" "$${SOP_S3_SECRET_KEY}"
+        fi
+        mc admin policy attach local readwrite --user "$${SOP_S3_ACCESS_KEY}"
+    security_opt:
+      - no-new-privileges:true
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TORCH_INDEX_URL: ${SOP_CPU_TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+    image: ${SOP_APP_IMAGE:-sop-platform:local}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      object-store:
+        condition: service_healthy
+      object-store-init:
+        condition: service_completed_successfully
+    command:
+      - python
+      - -m
+      - sop_benchmark
+      - serve
+      - --config
+      - configs/smoke.json
+      - --checkpoint
+      - runs/smoke/checkpoint.pt
+      - --sop
+      - configs/sop_example.json
+      - --host
+      - 0.0.0.0
+      - --port
+      - "18080"
+      - --project-root
+      - /app
+      - --upload-dir
+      - data/uploads
+      - --max-upload-mb
+      - ${SOP_MAX_UPLOAD_MB:-2048}
+      - --max-sessions
+      - ${SOP_MAX_SESSIONS:-4}
+    ports:
+      - "${SOP_BIND_ADDRESS:-0.0.0.0}:${SOP_LOCAL_PORT:-18081}:18080"
+    environment:
+      <<: *platform-environment
+    volumes: *platform-volumes
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json,urllib.request;
+          data=json.load(urllib.request.urlopen('http://127.0.0.1:18080/health', timeout=2));
+          raise SystemExit(0 if data.get('ready') else 1)
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    stop_grace_period: 30s
+    <<: *platform-security
+
+  worker:
+    <<: *worker-base
+    image: ${SOP_APP_IMAGE:-sop-platform:local}
+    command: ["python", "-m", "sop_benchmark", "worker"]
+    environment:
+      <<: *platform-environment
+      SOP_WORKER_DEVICE: cpu
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import json,urllib.request;
+          data=json.load(urllib.request.urlopen('http://app:18080/api/v1/system/health', timeout=3));
+          raise SystemExit(0 if data.get('worker', {}).get('ready') else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker-gpu:
+    <<: *worker-base
+    profiles: ["gpu"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        TORCH_INDEX_URL: ${SOP_GPU_TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu124}
+    image: ${SOP_GPU_IMAGE:-sop-platform:gpu-local}
+    command: ["python", "-m", "sop_benchmark", "worker"]
+    environment:
+      <<: *platform-environment
+      SOP_WORKER_DEVICE: cuda
+      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${SOP_GPU_COUNT:-1}
+              capabilities: [gpu]
+    shm_size: ${SOP_GPU_SHM_SIZE:-2gb}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os,torch;
+          os.kill(1, 0);
+          raise SystemExit(0 if torch.cuda.is_available() else 1)
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  sop-postgres-data:
+    name: sop-postgres-data
+  sop-redis-data:
+    name: sop-redis-data
+  sop-object-data:
+    name: sop-object-data
+  sop-monitor-uploads:
+    name: sop-monitor-uploads
+  sop-artifact-staging:
+    name: sop-artifact-staging
+  sop-worker-data:
+    name: sop-worker-data
+  sop-torch-cache:
+    name: sop-torch-cache

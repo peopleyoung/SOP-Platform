@@ -1,0 +1,21 @@
+{
+  "backbone": "tiny",
+  "action_classes": 14,
+  "error_classes": 8,
+  "action_labels": ["idle_other", "inspect", "pick_grasp", "place_put", "move_approach", "hold", "align_position", "insert_plug_fit", "attach_assemble", "detach_remove_pull", "tighten_screw", "loosen_unscrew", "rotate_flip", "slide_push"],
+  "error_labels": ["none", "omitted_step", "wrong_order", "wrong_object_or_tool", "wrong_position_or_orientation", "incomplete_step", "unnecessary_or_repeated", "correction"],
+  "device": "cpu",
+  "data_dir": "tests/fixtures/normalized",
+  "split": "validation",
+  "epochs": 1,
+  "batch_size": 2,
+  "clip_length": 4,
+  "height": 16,
+  "width": 16,
+  "learning_rate": 0.001,
+  "momentum": 0.9,
+  "seed": 7,
+  "run_dir": "runs/smoke",
+  "prediction_dir": "runs/smoke/predictions",
+  "report_dir": "reports/smoke"
+}
